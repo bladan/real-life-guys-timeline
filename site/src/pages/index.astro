@@ -7,6 +7,7 @@ import GoogleAnalytics from '../components/GoogleAnalytics.astro';
 // Read all channels' metadata at build time from the source data folder.
 const videosDir = resolve(process.cwd(), 'data/videos');
 const palette = ['#ef4444', '#38bdf8', '#34d399', '#f59e0b', '#a78bfa'];
+const initiallyInactiveChannelId = 'UCHTvyKiIWD-4iyD6udldjrg';
 
 type ChannelMeta = {
   id: string;
@@ -270,6 +271,7 @@ const years: number[] = [...new Set(channels.flatMap((c) => c.years))].sort(
         <!-- Channel filter -->
         <div
           id="channel-filter"
+          data-inactive-channel-id={initiallyInactiveChannelId}
           class="mt-6 flex flex-wrap items-center gap-2"
           role="group"
           aria-label="Nach Kanal filtern"
@@ -278,10 +280,10 @@ const years: number[] = [...new Set(channels.flatMap((c) => c.years))].sort(
             channels.map((c) => (
               <button
                 type="button"
-                class="channel-chip is-active inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-white/30"
+                class={`channel-chip ${c.id !== initiallyInactiveChannelId ? 'is-active' : ''} inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-white/30`}
                 data-channel-id={c.id}
                 style={`--chip-color:${c.color}`}
-                aria-pressed="true"
+                aria-pressed={c.id !== initiallyInactiveChannelId ? 'true' : 'false'}
               >
                 <span
                   class="chip-dot h-2.5 w-2.5 rounded-full"
@@ -416,8 +418,15 @@ const years: number[] = [...new Set(channels.flatMap((c) => c.years))].sort(
       );
       const multiChannel = channels.length > 1;
 
-      // Active channel ids (all on by default) + per-channel paging state.
-      const active = new Set(channels.map((c) => c.id));
+      // Active channel ids + per-channel paging state.
+      const initiallyInactiveChannelId = document.getElementById(
+        'channel-filter'
+      )?.dataset.inactiveChannelId;
+      const active = new Set(
+        channels
+          .filter((c) => c.id !== initiallyInactiveChannelId)
+          .map((c) => c.id)
+      );
       const states = new Map<string, ChState>(
         channels.map((c) => [
           c.id,
